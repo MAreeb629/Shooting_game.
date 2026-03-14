@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shooting Game</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+    margin: 0;
+    background-color: #000;
+    overflow: hidden;
+}
+
+#gameCanvas {
+    width: 100%;
+    height: 100vh;
+    display: block;
+    background-image: url('https://wallpapercave.com/wp/wp2457881.jpg');
+    background-size: cover;
+    background-position: center;
+}
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <button id="restartButton" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 10px 20px; font-size: 24px; z-index: 1;">Restart</button>
+    <script src="script.js">
+        const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const restartButton = document.getElementById('restartButton');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// Targets
+let targets = [];
+for (let i = 0; i < 10; i++) {
+    targets.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        width: 50,
+        height: 50,
+        speedX: Math.random() * 5 - 2.5,
+        speedY: Math.random() * 5 - 2.5,
+    });
+}
+
+// Bullets
+let bullets = [];
+
+// Score
+let score = 0;
+let playerX = canvas.width / 2;
+let playerY = canvas.height - 20;
+let playerSpeed = 10;
+let gameOver = false;
+
+// Game loop
+function update() {
+    if (gameOver) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.font = '48px Arial';
+        ctx.fillStyle = 'white';
+        ctx.textAlign = 'center';
+        ctx.fillText('Game Over!', canvas.width / 2, canvas.height / 2);
+        ctx.font = '24px Arial';
+        ctx.fillText(`Final Score: ${score}`, canvas.width / 2, canvas.height / 2 + 50);
+        restartButton.style.display = 'block';
+        return;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = '24px Arial';
+    ctx.fillStyle = 'white';
+    ctx.fillText(`Score: ${score}`, 10, 30);
+
+    // Move and draw targets
+    targets.forEach((target, index) => {
+        target.x += target.speedX;
+        target.y += target.speedY;
+        if (target.x < 0 || target.x > canvas.width - target.width) target.speedX *= -1;
+        if (target.y < 0 || target.y > canvas.height - target.height) target.speedY *= -1;
+        ctx.fillStyle = 'red';
+        ctx.fillRect(target.x, target.y, target.width, target.height);
+
+        // Check collision with player
+        if (playerX < target.x + target.width &&
+            playerX + 20 > target.x &&
+            playerY < target.y + target.height &&
+            playerY + 20 > target.y) {
+            gameOver = true;
+        }
+    });
+
+    // Move and draw bullets
+    bullets.forEach((bullet, index) => {
+        bullet.y -= bullet.speed;
+        ctx.fillStyle = 'blue';
+        ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+
+        // Check hit
+        targets.forEach((target, tIndex) => {
+            if (bullet.x + bullet.width > target.x &&
+                bullet.x < target.x + target.width &&
+                bullet.y + bullet.height > target.y &&
+                bullet.y < target.y + target.height) {
+                targets.splice(tIndex, 1);
+                bullets.splice(index, 1);
+                score++;
+                targets.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    width: 50,
+                    height: 50,
+                    speedX: Math.random() * 5 - 2.5,
+                    speedY: Math.random() * 5 - 2.5,
+                });
+            }
+        });
+
+        // Remove bullet if off-screen
+        if (bullet.y < 0) bullets.splice(index, 1);
+    });
+
+    // Draw player
+    ctx.fillStyle = 'green';
+    ctx.fillRect(playerX, playerY, 20, 20);
+
+    requestAnimationFrame(update);
+}
+update();
+
+// Player movement
+document.addEventListener('keydown', (e) => {
+    if (gameOver) return;
+    switch (e.key) {
+        case 'ArrowLeft':
+            playerX -= playerSpeed;
+            break;
+        case 'ArrowRight':
+            playerX += playerSpeed;
+            break;
+        case 'ArrowUp':
+            playerY -= playerSpeed;
+            break;
+        case 'ArrowDown':
+            playerY += playerSpeed;
+            break;
+        case ' ':
+            bullets.push({
+                x: playerX + 10,
+                y: playerY,
+                width: 10,
+                height: 10,
+                speed: 5,
+            });
+            break;
+    }
+    playerX = Math.max(0, Math.min(playerX, canvas.width - 20));
+    playerY = Math.max(0, Math.min(playerY, canvas.height - 20));
+});
+
+// Restart game
+restartButton.addEventListener('click', () => {
+    gameOver = false;
+    score = 0;
+    playerX = canvas.width / 2;
+    playerY = canvas.height - 20;
+    targets = [];
+    bullets = [];
+    for (let i = 0; i < 10; i++) {
+        targets.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            width: 50,
+            height: 50,
+            speedX: Math.random() * 5 - 2.5,
+            speedY: Math.random() * 5 - 2.5,
+        });
+    }
+    restartButton.style.display = 'none';
+    update();
+});
+    </script>
+</body>
+</html>
